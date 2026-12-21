@@ -323,7 +323,7 @@ void mqttReconnect() {
   }
 }
 
-void ICACHE_RAM_ATTR handleKey() {
+void IRAM_ATTR handleKey() {
   if (millis() - lastUpdateMillis > BUTTON_DEBOUNCE) {
     isButtonPressed = true;
   }
