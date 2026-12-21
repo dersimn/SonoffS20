@@ -12,3 +12,7 @@
 
 #define BUTTON_PIN 0
 #define BUTTON_DEBOUNCE 500
+
+// Power saving (like Tasmota's "Sleep" / dynamic sleep)
+#define LOOP_SLEEP      50                  // Target loop duration in ms, idle time is spent in delay() so WiFi can sleep (0 = off)
+#define WIFI_SLEEP_MODE WIFI_MODEM_SLEEP    // WIFI_MODEM_SLEEP or WIFI_LIGHT_SLEEP (saves more, but higher latency)

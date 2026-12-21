@@ -43,7 +43,7 @@ Thread threadState = Thread();
 ThreadRunOnce threadMqttRunOnce = ThreadRunOnce();
 
 bool buttonToggle = true;
-bool isButtonPressed;
+volatile bool isButtonPressed;  // Set from ISR
 long lastUpdateMillis;
 
 void setup() {
@@ -76,6 +76,7 @@ void setup() {
   WiFi.mode(WIFI_STA);
   WiFi.softAPdisconnect(true);
   WiFi.hostname(BOARD_ID);
+  WiFi.setSleepMode(LOOP_SLEEP ? WIFI_SLEEP_MODE : WIFI_NONE_SLEEP);  // Same logic as Tasmota: Sleep 0 disables WiFi power saving
 
   static WiFiEventHandler gotIpEventHandler = WiFi.onStationModeGotIP([](const WiFiEventStationModeGotIP& event) {
     LogWiFi.info(s+"(Re)connected with IP: "+WiFi.localIP().toString());
@@ -205,6 +206,8 @@ void setup() {
 }
 
 void loop() {
+  uint32_t loopStart = millis();
+
   threadControl.run();
 
   ArduinoOTA.handle();
@@ -220,6 +223,21 @@ void loop() {
     
     isButtonPressed = false;
     lastUpdateMillis = millis();
+  }
+
+  // Dynamic sleep (like Tasmota): pad each loop to LOOP_SLEEP ms
+  uint32_t activity = millis() - loopStart;
+  if (activity < LOOP_SLEEP) {
+    sleepDelay(LOOP_SLEEP - activity);
+  }
+}
+
+// Idle in delay(1) steps: delay() yields to the SDK, which can then put WiFi into
+// modem/light sleep. A button press ends the sleep early so it is handled right away.
+void sleepDelay(uint32_t ms) {
+  uint32_t start = millis();
+  while (millis() - start < ms && !isButtonPressed) {
+    delay(1);
   }
 }
 
